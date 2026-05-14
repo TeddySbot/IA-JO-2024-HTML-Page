@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<script type="application/json" id="cowork-artifact-meta">
+{
+  "name": "Paris 2024 — Refonte interactive",
+  "schemaVersion": 1,
+  "description": "SPA React : Écosystème infographique cliquable avec connexions animées, Dashboard Léon Marchand avec Recharts (filtres + jauges VMA/Récup), Scroll-storytelling Saint-Denis avec slider Avant/Après Seine et citations Art Déco, Grille filtrable des innovations technologiques avec radar charts."
+}
+</script>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Paris 2024 — Ynov IA B2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/prop-types@15.8.1/prop-types.min.js"></script>
+<script src="https://unpkg.com/recharts@2.12.7/umd/Recharts.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  :root {
+    --bleu-nuit: #1D2939;
+    --bleu-nuit-2: #243042;
+    --rose: #EC4899;
+    --rose-soft: #FBE2EE;
+    --violet: #9333EA;
+    --violet-soft: #F0E5FB;
+    --or: #F5B400;
+    --or-soft: #FFF1CC;
+    --ivoire: #FAF7F2;
+    --ivoire-2: #F1ECE2;
+    --ink: #0F172A;
+    --muted: #475569;
+    --border: rgba(15, 23, 42, 0.08);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--ivoire);
+    color: var(--ink);
+    margin: 0;
+    overflow-x: hidden;
+    line-height: 1.6;
+  }
+  .display { font-family: 'Playfair Display', Georgia, serif; letter-spacing: -0.02em; }
+
+  /* ---- Hero ---- */
+  @keyframes shimmer { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  @keyframes drawLine { from { stroke-dashoffset: 800; } to { stroke-dashoffset: 0; } }
+
+  .fade-up { animation: fadeUp 1s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0; }
+  .fade-up.d1 { animation-delay: 0.15s; }
+  .fade-up.d2 { animation-delay: 0.35s; }
+  .fade-up.d3 { animation-delay: 0.55s; }
+  .fade-up.d4 { animation-delay: 0.75s; }
+
+  /* ---- Reveal on scroll ---- */
+  .reveal { opacity: 0; transform: translateY(60px); transition: opacity 1s cubic-bezier(0.16, 1, 0.3, 1), transform 1s cubic-bezier(0.16, 1, 0.3, 1); }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .reveal-left { opacity: 0; transform: translateX(-60px); transition: all 1.1s cubic-bezier(0.16, 1, 0.3, 1); }
+  .reveal-left.visible { opacity: 1; transform: translateX(0); }
+  .reveal-right { opacity: 0; transform: translateX(60px); transition: all 1.1s cubic-bezier(0.16, 1, 0.3, 1); }
+  .reveal-right.visible { opacity: 1; transform: translateX(0); }
+  .reveal-scale { opacity: 0; transform: scale(0.92); transition: all 1.1s cubic-bezier(0.16, 1, 0.3, 1); }
+  .reveal-scale.visible { opacity: 1; transform: scale(1); }
+
+  /* ---- Before/After slider ---- */
+  .ba { position: relative; overflow: hidden; border-radius: 18px; user-select: none;
+        aspect-ratio: 16/9; cursor: ew-resize; box-shadow: 0 30px 80px rgba(15,23,42,0.18); }
+  .ba-img { position: absolute; inset: 0; background-size: cover; background-position: center; }
+  .ba-after { position: absolute; inset: 0; overflow: hidden; }
+  .ba-handle { position: absolute; top: 0; bottom: 0; width: 3px; background: white;
+               box-shadow: 0 0 28px rgba(0,0,0,0.4); pointer-events: none; }
+  .ba-knob { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+             width: 56px; height: 56px; background: white; border-radius: 50%;
+             box-shadow: 0 8px 28px rgba(0,0,0,0.28); display: flex; align-items: center; justify-content: center;
+             color: var(--bleu-nuit); font-weight: 800; }
+  .ba-label { position: absolute; top: 18px; padding: 6px 14px; border-radius: 999px;
+              font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase;
+              backdrop-filter: blur(8px); }
+
+  /* ---- Art Deco quote ---- */
+  .art-deco-quote {
+    position: relative; padding: 64px 60px 64px 60px; margin: 60px auto; max-width: 880px;
+    border-top: 2px solid var(--or); border-bottom: 2px solid var(--or);
+    text-align: center;
+  }
+  .art-deco-quote::before, .art-deco-quote::after {
+    content: ''; position: absolute; left: 50%; transform: translateX(-50%);
+    width: 70px; height: 18px; background: var(--ivoire);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .art-deco-quote::before { top: -10px;
+    background-image: radial-gradient(circle, var(--or) 2px, transparent 2.5px);
+    background-size: 12px 18px; background-repeat: repeat-x;
+    background-color: var(--ivoire);
+  }
+  .art-deco-quote::after { bottom: -10px;
+    background-image: radial-gradient(circle, var(--or) 2px, transparent 2.5px);
+    background-size: 12px 18px; background-repeat: repeat-x;
+    background-color: var(--ivoire);
+  }
+  .deco-diamond {
+    display: inline-block; width: 22px; height: 22px;
+    background: var(--or); transform: rotate(45deg);
+    margin: 0 6px;
+  }
+
+  /* ---- Ecosystem ---- */
+  .actor {
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    cursor: pointer;
+  }
+  .actor:hover { transform: translate(-50%, calc(-50% - 6px)) scale(1.05); }
+  .actor.dimmed { opacity: 0.22; filter: grayscale(70%); }
+  .actor.highlight { z-index: 5; }
+  .actor.highlight .actor-inner { box-shadow: 0 0 0 4px var(--or), 0 18px 50px rgba(245, 180, 0, 0.4); }
+  .actor.selected .actor-inner { box-shadow: 0 0 0 4px var(--rose), 0 22px 60px rgba(236, 72, 153, 0.5); transform: scale(1.04); }
+  .connection-line { stroke-dasharray: 6 8; opacity: 0.18; transition: all 0.4s; }
+  .connection-line.active { stroke: var(--or); opacity: 1; stroke-width: 2.5; stroke-dasharray: none;
+                            filter: drop-shadow(0 0 8px rgba(245,180,0,0.6)); }
+
+  /* ---- Modal slide-in panel ---- */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65);
+                   backdrop-filter: blur(10px); z-index: 200; animation: fadeIn 0.35s ease; }
+  .modal-panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 94vw);
+                 background: var(--ivoire); z-index: 201; overflow-y: auto;
+                 animation: slideIn 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+                 box-shadow: -40px 0 80px rgba(15, 23, 42, 0.3); }
+
+  /* ---- Gauges ---- */
+  .gauge-svg { transform: rotate(-90deg); }
+
+  /* ---- Tabs ---- */
+  .tab { transition: all 0.3s ease; }
+  .tab.active { background: var(--bleu-nuit); color: white; }
+
+  /* ---- Innovation card ---- */
+  .innov-card { transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+  .innov-card:hover { transform: translateY(-6px); box-shadow: 0 24px 60px rgba(15, 23, 42, 0.15); }
+
+  /* ---- Scrollbar ---- */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(29, 41, 57, 0.22); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(29, 41, 57, 0.4); }
+
+  /* ---- Nav ---- */
+  nav.topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+               background: rgba(29, 41, 57, 0.55); backdrop-filter: saturate(180%) blur(18px);
+               -webkit-backdrop-filter: saturate(180%) blur(18px);
+               border-bottom: 1px solid rgba(245, 180, 0, 0.18); }
+  .nav-inner { max-width: 1280px; margin: 0 auto; padding: 14px 28px;
+               display: flex; align-items: center; justify-content: space-between; }
+  .nav-link { color: rgba(250, 247, 242, 0.85); text-decoration: none; font-size: 14px;
+              font-weight: 500; padding: 10px 16px; border-radius: 999px; transition: all 0.25s; }
+  .nav-link:hover { background: rgba(245, 180, 0, 0.15); color: var(--or); }
+
+  /* ---- Custom tooltip recharts ---- */
+  .recharts-default-tooltip { border-radius: 12px !important; border: none !important;
+                              box-shadow: 0 12px 30px rgba(15, 23, 42, 0.15) !important;
+                              background: white !important; padding: 12px 16px !important; }
+
+  /* ---- Marquee numbers ---- */
+  .stat-num { font-feature-settings: 'tnum' 1; font-variant-numeric: tabular-nums; }
+
+  /* ---- Selection ---- */
+  ::selection { background: var(--or); color: var(--bleu-nuit); }
+
+  @media (max-width: 768px) {
+    .nav-links-mobile-hide { display: none; }
+    .ecosystem-mobile-stack > .actor { position: static !important; transform: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+
+const { useState, useEffect, useRef, useCallback, useMemo } = React;
+const {
+  ResponsiveContainer, BarChart, Bar, LineChart, Line, XAxis, YAxis,
+  CartesianGrid, Tooltip, Legend, RadarChart, Radar, PolarGrid,
+  PolarAngleAxis, PolarRadiusAxis, AreaChart, Area, Cell, ReferenceLine
+} = Recharts;
+
+// ========== ICONS ==========
+const Icon = ({ name, size = 20, className = '', stroke = 'currentColor', sw = 2 }) => {
+  const props = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none',
+                  stroke, strokeWidth: sw, strokeLinecap: 'round', strokeLinejoin: 'round', className };
+  const map = {
+    globe: <g><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 010 20M12 2a15 15 0 000 20"/></g>,
+    medal: <g><circle cx="12" cy="15" r="6"/><path d="M9 9V3l3 3 3-3v6"/></g>,
+    shield: <path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z"/>,
+    building: <g><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M9 6h.01M15 6h.01M9 10h.01M15 10h.01M9 14h.01M15 14h.01"/></g>,
+    crane: <g><path d="M3 21h18M6 21V3l12 3"/><path d="M14 6v15M14 9h6"/></g>,
+    train: <g><rect x="5" y="3" width="14" height="14" rx="2"/><path d="M9 21l-2-2M15 21l2-2M5 11h14"/><circle cx="9" cy="15" r="1.2"/><circle cx="15" cy="15" r="1.2"/></g>,
+    users: <g><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></g>,
+    star: <polygon points="12 2 15 9 22 9 17 14 19 22 12 18 5 22 7 14 2 9 9 9 12 2"/>,
+    heart: <path d="M21 8.5a5.5 5.5 0 00-9-4 5.5 5.5 0 00-9 4c0 7 9 12 9 12s9-5 9-12z"/>,
+    brain: <path d="M12 5a3 3 0 00-3-3 3 3 0 00-3 3v.5a3 3 0 00-2 5 3 3 0 002 5v.5a3 3 0 003 3 3 3 0 003-3M12 5v15M12 5a3 3 0 013-3 3 3 0 013 3v.5a3 3 0 012 5 3 3 0 01-2 5v.5a3 3 0 01-3 3 3 3 0 01-3-3"/>,
+    ticket: <g><path d="M2 9V7a2 2 0 012-2h16a2 2 0 012 2v2"/><path d="M22 15v2a2 2 0 01-2 2H4a2 2 0 01-2-2v-2"/><path d="M2 9a3 3 0 010 6M22 9a3 3 0 000 6M8 6v12"/></g>,
+    broadcast: <g><circle cx="12" cy="12" r="2"/><path d="M16.5 7.5a6 6 0 010 9M7.5 7.5a6 6 0 000 9M19.5 4.5a10 10 0 010 15M4.5 4.5a10 10 0 000 15"/></g>,
+    accessibility: <g><circle cx="12" cy="4" r="2"/><path d="M19 13v-2a7 7 0 00-14 0v2M12 13l-2 8M12 13l2 8M9 17h6"/></g>,
+    leaf: <g><path d="M11 20A7 7 0 014 13V4h9a7 7 0 017 7v9h-9z"/><path d="M11 20V11"/></g>,
+    wave: <g><path d="M2 12c1.5-2 3-2 4 0s3 2 4 0 3-2 4 0 3 2 4 0 3-2 4 0"/><path d="M2 18c1.5-2 3-2 4 0s3 2 4 0 3-2 4 0 3 2 4 0 3-2 4 0"/></g>,
+    lock: <g><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></g>,
+    flame: <path d="M12 2C8 6 6 9 6 13a6 6 0 0012 0c0-3-2-5-4-7-1 2-2 2-2-4z"/>,
+    x: <g><path d="M18 6L6 18M6 6l12 12"/></g>,
+    arrow: <g><path d="M5 12h14M12 5l7 7-7 7"/></g>,
+    chart: <g><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-5"/></g>,
+    activity: <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>,
+    award: <g><circle cx="12" cy="8" r="6"/><path d="M8.5 13l-2 9 5.5-3 5.5 3-2-9"/></g>,
+    play: <polygon points="6 4 20 12 6 20"/>,
+    quote: <g><path d="M3 21c3-4 3-7 0-12L7 5c2 4 2 9 0 16M14 21c3-4 3-7 0-12L18 5c2 4 2 9 0 16"/></g>,
+    layers: <g><polygon points="12 2 22 8 12 14 2 8 12 2"/><path d="M2 14l10 6 10-6M2 20l10 6 10-6"/></g>,
+    fire: <path d="M12 2s4 4 4 8a4 4 0 11-8 0c0-2 1-3 2-4 1 2 2 2 2-4z"/>,
+    timer: <g><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></g>,
+    target: <g><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></g>,
+    filter: <polygon points="22 3 2 3 10 12.5 10 19 14 21 14 12.5 22 3"/>,
+    sparkle: <g><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></g>,
+    chevDown: <path d="M6 9l6 6 6-6"/>,
+    chevRight: <path d="M9 6l6 6-6 6"/>,
+    info: <g><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></g>,
+  };
+  return <svg {...props}>{map[name] || null}</svg>;
+};
+
+// ========== DATA ==========
+const ACTORS = [
+  { id: 'cio', name: 'CIO', full: 'Comité International Olympique', color: '#F5B400',
+    icon: 'globe', pos: { top: 6, left: 50 },
+    role: "Autorité suprême du Mouvement Olympique. Attribution des Jeux, supervision globale, gestion des droits TV et marketing.",
+    missions: [
+      'Attribution des Jeux (vote 2017 pour Paris 2024)',
+      'Définition de la Charte Olympique',
+      'Gestion des partenariats mondiaux TOP',
+      'Supervision du respect des standards'
+    ],
+    connections: ['cojo', 'cnosf'],
+    keyFact: '206 comités nationaux affiliés'
+  },
+  { id: 'cojo', name: 'COJO Paris 2024', full: "Comité d'Organisation des Jeux Olympiques", color: '#EC4899',
+    icon: 'medal', pos: { top: 42, left: 50 },
+    role: "Maître d'œuvre opérationnel. Présidé par Tony Estanguet, en charge de l'organisation, de la programmation sportive et des cérémonies.",
+    missions: [
+      "Planification des 32 sports et 329 épreuves",
+      "Cérémonies sur la Seine et au Trocadéro",
+      "Pilotage de 45 000 bénévoles",
+      "Billetterie et expérience spectateur",
+      "Budget : 4,4 milliards d'euros"
+    ],
+    connections: ['cio', 'etat', 'ville', 'solideo', 'cnosf', 'region', 'partenaires', 'benevoles'],
+    keyFact: 'Budget : 4,4 Md€ — 96 % privé'
+  },
+  { id: 'etat', name: 'État', full: 'État français — DIJOP', color: '#9333EA',
+    icon: 'shield', pos: { top: 42, left: 12 },
+    role: "Garant de la sécurité, du financement public et de la cohérence internationale via la Délégation Interministérielle aux JOP.",
+    missions: [
+      '35 000 policiers/gendarmes mobilisés',
+      'Lutte antiterroriste et cyber-sécurité',
+      'Financement public partiel (1,5 Md€)',
+      'Diplomatie sportive et relations avec le CIO'
+    ],
+    connections: ['cojo', 'solideo'],
+    keyFact: '35 000 forces de sécurité'
+  },
+  { id: 'ville', name: 'Ville de Paris', full: 'Mairie de Paris', color: '#3B82F6',
+    icon: 'building', pos: { top: 42, left: 88 },
+    role: "Hôte principal et co-financeur. Mobilisation des sites emblématiques (Seine, Trocadéro, Tour Eiffel, Concorde).",
+    missions: [
+      'Mise à disposition des sites parisiens',
+      'Réaménagement urbain et propreté',
+      'Coordination de la baignade en Seine (1,4 Md€)',
+      'Olympiades Culturelles'
+    ],
+    connections: ['cojo', 'region'],
+    keyFact: '14 sites parisiens emblématiques'
+  },
+  { id: 'solideo', name: 'Solideo', full: "Société de Livraison des Ouvrages Olympiques", color: '#10B981',
+    icon: 'crane', pos: { top: 76, left: 20 },
+    role: "Livraison des 62 ouvrages olympiques. Conçue pour disparaître après les Jeux. Reconversion immédiate post-événement.",
+    missions: [
+      "Village olympique à Saint-Denis (2 800 logements)",
+      "Centre Aquatique de Saint-Denis (premier équipement neuf depuis 1924)",
+      "Arena de la Porte de la Chapelle",
+      "Reconversion en logements et équipements de quartier"
+    ],
+    connections: ['cojo', 'etat', 'region'],
+    keyFact: '62 ouvrages livrés'
+  },
+  { id: 'region', name: 'Région IDF', full: 'Région Île-de-France', color: '#F97316',
+    icon: 'train', pos: { top: 76, left: 50 },
+    role: "Co-financeur stratégique. Mobilité régionale et rayonnement des 30 collectivités hôtes.",
+    missions: [
+      'Renforcement du réseau Transilien et lignes 14 / 16',
+      "Soutien aux 30 collectivités hôtes",
+      'Promotion touristique et économique',
+      'Coordination intercommunale'
+    ],
+    connections: ['cojo', 'ville', 'solideo'],
+    keyFact: '30 collectivités hôtes'
+  },
+  { id: 'cnosf', name: 'CNOSF', full: 'Comité National Olympique et Sportif Français', color: '#DB2777',
+    icon: 'users', pos: { top: 76, left: 80 },
+    role: "Représentant du mouvement sportif français. Sélection et accompagnement de la délégation Équipe de France.",
+    missions: [
+      'Sélection officielle des 572 athlètes français',
+      'Liaison avec les fédérations sportives',
+      'Accompagnement délégation',
+      'Promotion des valeurs olympiques'
+    ],
+    connections: ['cio', 'cojo'],
+    keyFact: '572 athlètes français'
+  },
+  { id: 'partenaires', name: 'Partenaires', full: 'Sponsors & Partenaires officiels', color: '#A855F7',
+    icon: 'star', pos: { top: 20, left: 15 },
+    role: "Soutien financier privé majeur (LVMH, Orange, EDF, Coca-Cola, Visa, Samsung, Toyota…) pour plus d'1 milliard d'euros.",
+    missions: [
+      'Financement privé du COJO (≈ 1,2 Md€)',
+      'Activations marketing & fan experience',
+      'Technologie : Atos (SI), Orange (5G), Samsung',
+      'Visibilité dans les fan zones'
+    ],
+    connections: ['cojo'],
+    keyFact: '1,2 Md€ de partenariats'
+  },
+  { id: 'benevoles', name: 'Bénévoles', full: '45 000 Volontaires', color: '#06B6D4',
+    icon: 'heart', pos: { top: 20, left: 85 },
+    role: "« Le visage humain des Jeux ». Présents sur tous les sites pour l'accueil, l'orientation et la logistique.",
+    missions: [
+      "45 000 bénévoles retenus sur 300 000 candidats",
+      "Accueil multilingue des délégations",
+      "Orientation dans les fan zones",
+      "Soutien aux athlètes et aux médias"
+    ],
+    connections: ['cojo'],
+    keyFact: '45 000 volontaires'
+  }
+];
+
+// Léon Marchand performance data
+const EVENTS = {
+  '400m_4n': {
+    label: '400m 4 nages', short: '400m 4N', color: '#F5B400',
+    data: [
+      { event: 'Pro Swim Westmont', month: 'Mar', time: 249.09, label: '4:09.09', medal: null, note: 'Préparation USA' },
+      { event: 'Champs France', month: 'Juin', time: 242.62, label: '4:02.62', medal: 'or', note: 'Sélection JO' },
+      { event: 'JO Paris 1/2 finale', month: 'Juil', time: 245.43, label: '4:05.43', medal: null, note: 'Qualification' },
+      { event: 'JO Paris finale', month: 'Juil', time: 242.95, label: '4:02.95', medal: 'or', note: 'Record olympique' },
+      { event: 'Coupe du Monde Berlin', month: 'Sept', time: 243.82, label: '4:03.82', medal: 'or', note: 'Saison post-JO' }
+    ]
+  },
+  '200m_4n': {
+    label: '200m 4 nages', short: '200m 4N', color: '#EC4899',
+    data: [
+      { event: 'NCAA Indianapolis', month: 'Mar', time: 96.34, label: '1:36.34 (yards)', medal: 'or', note: 'Record NCAA' },
+      { event: 'Champs France', month: 'Juin', time: 114.85, label: '1:54.85', medal: 'or', note: '' },
+      { event: 'JO Paris 1/2', month: 'Août', time: 115.78, label: '1:55.78', medal: null, note: '' },
+      { event: 'JO Paris finale', month: 'Août', time: 114.06, label: '1:54.06', medal: 'or', note: "Record d'Europe" }
+    ]
+  },
+  '200m_brasse': {
+    label: '200m brasse', short: '200m Brasse', color: '#9333EA',
+    data: [
+      { event: 'Champs France', month: 'Juin', time: 127.46, label: '2:07.46', medal: 'argent', note: '' },
+      { event: 'Mare Nostrum Monaco', month: 'Juin', time: 126.59, label: '2:06.59', medal: 'or', note: '' },
+      { event: 'JO Paris 1/2', month: 'Juil', time: 127.65, label: '2:07.65', medal: null, note: '' },
+      { event: 'JO Paris finale', month: 'Juil', time: 125.85, label: '2:05.85', medal: 'or', note: 'MR & RO' }
+    ]
+  },
+  '200m_papillon': {
+    label: '200m papillon', short: '200m Papillon', color: '#10B981',
+    data: [
+      { event: 'NCAA Indianapolis', month: 'Mar', time: 97.27, label: '1:37.27 (yards)', medal: 'or', note: 'Record NCAA' },
+      { event: 'Champs France', month: 'Juin', time: 112.50, label: '1:52.50', medal: 'or', note: '' },
+      { event: 'JO Paris 1/2', month: 'Juil', time: 113.50, label: '1:53.50', medal: null, note: '' },
+      { event: 'JO Paris finale', month: 'Juil', time: 111.21, label: '1:51.21', medal: 'or', note: "Record d'Europe" }
+    ]
+  }
+};
+
+const SEASON_SUMMARY = [
+  { phase: 'NCAA (Mars)', or: 3, argent: 0, bronze: 0, total: 3 },
+  { phase: 'Champs France (Juin)', or: 3, argent: 1, bronze: 0, total: 4 },
+  { phase: 'JO Paris (Juil-Août)', or: 4, argent: 0, bronze: 1, total: 5 },
+  { phase: 'Coupe du Monde (Sept)', or: 2, argent: 1, bronze: 0, total: 3 }
+];
+
+// Innovations
+const INNOVATIONS = [
+  { id: 'ai-coaching', title: 'IA & Coaching de précision', cat: 'Performance', icon: 'brain', color: '#9333EA',
+    pitch: "Analyse vidéo temps réel des mouvements (Intel, Atos) pour un coaching ultra-précis.",
+    detail: "Vision par ordinateur Intel : capture haute fréquence des trajectoires et biomécaniques, restituée en temps quasi-réel aux entraîneurs. Intégrée à la pipeline officielle COJO via Atos.",
+    impact: { Efficacité: 92, Écologie: 35, Sécurité: 60, Expérience: 88, Accessibilité: 70, Coût: 55 },
+    metrics: [
+      { label: 'Gain de temps coaching', val: '+45 %' },
+      { label: 'Précision biomécanique', val: '98 %' }
+    ]
+  },
+  { id: 'ticketing', title: 'Billetterie 100 % numérique', cat: 'Expérience Spectateur', icon: 'ticket', color: '#EC4899',
+    pitch: "Première édition entièrement dématérialisée : 10 M+ billets, accès fluide.",
+    detail: "Billets nominatifs avec QR codes dynamiques, authentification multi-facteurs, intégration au pass JO. Réduction massive des fraudes et de la revente illégale.",
+    impact: { Efficacité: 90, Écologie: 80, Sécurité: 85, Expérience: 78, Accessibilité: 65, Coût: 70 },
+    metrics: [
+      { label: 'Billets dématérialisés', val: '10 M+' },
+      { label: 'Fraude détectée', val: '–96 %' }
+    ]
+  },
+  { id: '5g-8k', title: 'Diffusion 5G & 8K HDR', cat: 'Expérience Spectateur', icon: 'broadcast', color: '#F5B400',
+    pitch: "5G stand-alone Orange + production OBS en 8K pour une immersion sans précédent.",
+    detail: "Orange a déployé une 5G dédiée sur tous les sites principaux, supportant les flux 8K HDR d'OBS (Olympic Broadcasting Services). Latence ultra-faible : réalité augmentée et caméras embarquées.",
+    impact: { Efficacité: 85, Écologie: 40, Sécurité: 65, Expérience: 95, Accessibilité: 75, Coût: 50 },
+    metrics: [
+      { label: 'Latence vidéo', val: '< 12 ms' },
+      { label: 'Couverture 5G', val: '100 % des sites' }
+    ]
+  },
+  { id: 'surveillance', title: 'IA & vidéo-surveillance algorithmique', cat: 'Sécurité', icon: 'shield', color: '#1D2939',
+    pitch: "Détection automatique de comportements suspects (loi expérimentale) — 8 cas d'usage.",
+    detail: "Algorithmes de Wintics, Videtics, Orange et Chapsvision : détection de mouvements de foule, objets abandonnés, intrusions. Encadrement CNIL — expérimentation jusqu'en mars 2025.",
+    impact: { Efficacité: 80, Écologie: 30, Sécurité: 92, Expérience: 45, Accessibilité: 40, Coût: 65 },
+    metrics: [
+      { label: 'Cas d\'usage déployés', val: '8' },
+      { label: 'Caméras IA', val: '485' }
+    ]
+  },
+  { id: 'accessibilite', title: 'Accessibilité augmentée', cat: 'Expérience Spectateur', icon: 'accessibility', color: '#3B82F6',
+    pitch: "Audiodescription IA, sous-titres temps réel, signalétique adaptée. 350 000 spectateurs handi accueillis.",
+    detail: "Partenariat avec Acapela : sous-titres temps réel multilingues, audiodescription neuronale, applications de navigation guidée pour les sites olympiques.",
+    impact: { Efficacité: 75, Écologie: 50, Sécurité: 70, Expérience: 88, Accessibilité: 95, Coût: 70 },
+    metrics: [
+      { label: 'Spectateurs PMR', val: '350 K' },
+      { label: 'Langues sous-titrées', val: '12' }
+    ]
+  },
+  { id: 'durabilite', title: 'Durabilité & empreinte carbone', cat: 'Écologie', icon: 'leaf', color: '#10B981',
+    pitch: "Objectif – 50 % de CO₂ vs Londres/Rio : 95 % d'infrastructures existantes ou temporaires.",
+    detail: "Village olympique alimenté en géothermie, climatisation passive (cooling tubes), bois biosourcé, mobilier 100 % réutilisé. Mesure carbone certifiée Bureau Veritas, alignée Accord de Paris.",
+    impact: { Efficacité: 70, Écologie: 95, Sécurité: 55, Expérience: 65, Accessibilité: 60, Coût: 75 },
+    metrics: [
+      { label: 'CO₂ vs Londres', val: '–50 %' },
+      { label: 'Sites existants', val: '95 %' }
+    ]
+  },
+  { id: 'baignade', title: 'Dépollution & baignade en Seine', cat: 'Écologie', icon: 'wave', color: '#06B6D4',
+    pitch: "Plan 1,4 Md€ pour rendre la Seine baignable : bassin d'Austerlitz, assainissement.",
+    detail: "Bassin de stockage souterrain à Austerlitz (50 000 m³), raccordement de 23 000 logements et bateaux, capteurs IoT pour la qualité bactériologique. Triathlon et 10 km eau libre dans la Seine.",
+    impact: { Efficacité: 65, Écologie: 92, Sécurité: 75, Expérience: 80, Accessibilité: 55, Coût: 30 },
+    metrics: [
+      { label: 'Investissement', val: '1,4 Md€' },
+      { label: 'Capacité bassin', val: '50 000 m³' }
+    ]
+  },
+  { id: 'cyber', title: 'Cyber-défense Atos', cat: 'Sécurité', icon: 'lock', color: '#7C3AED',
+    pitch: "4 milliards d'événements cyber détectés. SOC unifié Atos pour protéger l'écosystème olympique.",
+    detail: "Centre de cybersécurité opéré par Atos : SOC 24/7, détection IA des intrusions, simulations red-team. Coordination ANSSI / Europol.",
+    impact: { Efficacité: 88, Écologie: 25, Sécurité: 95, Expérience: 30, Accessibilité: 35, Coût: 60 },
+    metrics: [
+      { label: 'Événements détectés', val: '4 Mds' },
+      { label: 'Incidents critiques', val: '0' }
+    ]
+  }
+];
+
+const INNOV_CATEGORIES = ['Tout', 'Écologie', 'Sécurité', 'Expérience Spectateur', 'Performance'];
+
+// ========== HOOKS ==========
+function useReveal() {
+  useEffect(() => {
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.15, rootMargin: '0px 0px -10% 0px' });
+    document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .reveal-scale').forEach(el => obs.observe(el));
+    return () => obs.disconnect();
+  }, []);
+}
+
+// ========== NAV ==========
+function Nav() {
+  return (
+    <nav className="topbar">
+      <div className="nav-inner">
+        <a href="#hero" className="flex items-center gap-3 text-white no-underline">
+          <div className="w-10 h-10 rounded-full flex items-center justify-center font-black text-[#1D2939]"
+               style={{ background: 'linear-gradient(135deg, #F5B400 0%, #EC4899 55%, #9333EA 100%)',
+                        fontFamily: "'Playfair Display', serif",
+                        boxShadow: '0 6px 20px rgba(236, 72, 153, 0.35)' }}>
+            P24
+          </div>
+          <div className="flex flex-col leading-tight">
+            <span className="font-bold tracking-wider">PARIS 2024</span>
+            <small className="text-xs opacity-70 tracking-widest font-medium">YNOV IA B2</small>
+          </div>
+        </a>
+        <div className="flex items-center gap-1 nav-links-mobile-hide">
+          <a href="#ecosysteme" className="nav-link">Écosystème</a>
+          <a href="#dashboard" className="nav-link">Dashboard</a>
+          <a href="#recit" className="nav-link">Récit</a>
+          <a href="#innovation" className="nav-link">Innovation</a>
+        </div>
+      </div>
+    </nav>
+  );
+}
+
+// ========== HERO ==========
+function Hero() {
+  return (
+    <section id="hero" className="relative min-h-screen flex items-center justify-center overflow-hidden"
+             style={{ background: 'linear-gradient(135deg, #1D2939 0%, #243042 60%, #1D2939 100%)' }}>
+      {/* Art deco decoration */}
+      <svg className="absolute inset-0 w-full h-full opacity-[0.12]" preserveAspectRatio="none" viewBox="0 0 1200 800">
+        <defs>
+          <pattern id="art-deco-grid" width="100" height="100" patternUnits="userSpaceOnUse">
+            <path d="M50 0 L100 50 L50 100 L0 50 Z" fill="none" stroke="#F5B400" strokeWidth="1"/>
+            <circle cx="50" cy="50" r="2" fill="#F5B400"/>
+          </pattern>
+        </defs>
+        <rect width="1200" height="800" fill="url(#art-deco-grid)"/>
+      </svg>
+
+      {/* Glowing orbs */}
+      <div className="absolute w-[600px] h-[600px] rounded-full opacity-30 blur-[120px]"
+           style={{ background: 'radial-gradient(circle, #EC4899, transparent)', top: '-100px', left: '-100px' }} />
+      <div className="absolute w-[500px] h-[500px] rounded-full opacity-30 blur-[120px]"
+           style={{ background: 'radial-gradient(circle, #9333EA, transparent)', bottom: '-100px', right: '-100px' }} />
+
+      <div className="relative z-10 text-center max-w-5xl px-6 py-32">
+        <div className="fade-up flex items-center justify-center gap-3 mb-8">
+          <div className="h-px w-16 bg-yellow-400/60" />
+          <span className="text-yellow-400 tracking-[0.4em] text-xs font-semibold uppercase">Ynov IA B2 — Dossier interactif</span>
+          <div className="h-px w-16 bg-yellow-400/60" />
+        </div>
+
+        <h1 className="fade-up d1 display text-white text-7xl md:text-9xl font-black leading-[0.95] mb-8">
+          PARIS<br/>
+          <span style={{ background: 'linear-gradient(90deg, #F5B400, #EC4899, #9333EA)',
+                         WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+                         backgroundClip: 'text' }}>2024</span>
+        </h1>
+
+        <p className="fade-up d2 text-white/80 text-xl md:text-2xl max-w-3xl mx-auto mb-14 font-light leading-relaxed">
+          Une exploration interactive en quatre actes : l'écosystème, les performances,
+          l'héritage local et les innovations technologiques des Jeux Olympiques.
+        </p>
+
+        <div className="fade-up d3 flex flex-wrap justify-center gap-3 mb-16">
+          {[
+            { label: 'Écosystème', href: '#ecosysteme', icon: 'layers' },
+            { label: 'Dashboard', href: '#dashboard', icon: 'chart' },
+            { label: 'Récit', href: '#recit', icon: 'quote' },
+            { label: 'Innovation', href: '#innovation', icon: 'sparkle' }
+          ].map((b) => (
+            <a key={b.href} href={b.href}
+               className="group flex items-center gap-2 px-6 py-3 rounded-full text-white font-medium text-sm
+                          bg-white/5 border border-white/15 backdrop-blur hover:bg-yellow-400/20
+                          hover:border-yellow-400/60 transition-all">
+              <Icon name={b.icon} size={16} stroke="#F5B400" />
+              <span>{b.label}</span>
+              <Icon name="arrow" size={14} className="opacity-0 group-hover:opacity-100 transition-opacity" />
+            </a>
+          ))}
+        </div>
+
+        <div className="fade-up d4 grid grid-cols-2 md:grid-cols-4 gap-6 max-w-3xl mx-auto">
+          {[
+            { v: '329', l: 'Épreuves' },
+            { v: '10 500', l: 'Athlètes' },
+            { v: '45 000', l: 'Bénévoles' },
+            { v: '4,4 Md€', l: 'Budget' }
+          ].map((s, i) => (
+            <div key={i} className="text-center">
+              <div className="display text-3xl md:text-4xl font-bold text-yellow-400 stat-num">{s.v}</div>
+              <div className="text-xs uppercase tracking-widest text-white/60 mt-1">{s.l}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 text-white/40 animate-bounce">
+        <Icon name="chevDown" size={28} />
+      </div>
+    </section>
+  );
+}
+
+// ========== SECTION 1 — ÉCOSYSTÈME ==========
+function EcosystemSection() {
+  const [selected, setSelected] = useState(null);
+  const [hover, setHover] = useState(null);
+  const containerRef = useRef(null);
+  const [size, setSize] = useState({ w: 1000, h: 700 });
+
+  useEffect(() => {
+    const update = () => {
+      if (containerRef.current) {
+        const rect = containerRef.current.getBoundingClientRect();
+        setSize({ w: rect.width, h: rect.height });
+      }
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+
+  const activeId = hover || selected?.id;
+  const activeConnections = useMemo(() => {
+    if (!activeId) return new Set();
+    const a = ACTORS.find(x => x.id === activeId);
+    return new Set(a?.connections || []);
+  }, [activeId]);
+
+  const isDimmed = (id) => {
+    if (!activeId) return false;
+    if (id === activeId) return false;
+    if (activeConnections.has(id)) return false;
+    return true;
+  };
+  const isHighlight = (id) => activeId && (id === activeId || activeConnections.has(id));
+
+  // Render connection lines
+  const lines = useMemo(() => {
+    const arr = [];
+    const seen = new Set();
+    ACTORS.forEach(a => {
+      a.connections.forEach(cid => {
+        const key = [a.id, cid].sort().join('-');
+        if (seen.has(key)) return;
+        seen.add(key);
+        const b = ACTORS.find(x => x.id === cid);
+        if (!b) return;
+        const x1 = (a.pos.left / 100) * size.w;
+        const y1 = (a.pos.top / 100) * size.h;
+        const x2 = (b.pos.left / 100) * size.w;
+        const y2 = (b.pos.top / 100) * size.h;
+        const isActive = activeId && (a.id === activeId || b.id === activeId);
+        arr.push({ key, x1, y1, x2, y2, active: isActive });
+      });
+    });
+    return arr;
+  }, [size, activeId]);
+
+  return (
+    <section id="ecosysteme" className="relative py-32 px-6 overflow-hidden"
+             style={{ background: 'linear-gradient(180deg, #FAF7F2 0%, #F1ECE2 100%)' }}>
+      <div className="max-w-7xl mx-auto">
+        <div className="reveal text-center mb-16">
+          <div className="flex items-center justify-center gap-3 mb-4">
+            <div className="h-px w-12" style={{ background: '#9333EA' }} />
+            <span className="text-sm tracking-[0.3em] uppercase font-semibold" style={{ color: '#9333EA' }}>
+              Exercice 1 · Organigramme interactif
+            </span>
+            <div className="h-px w-12" style={{ background: '#9333EA' }} />
+          </div>
+          <h2 className="display text-5xl md:text-7xl font-black leading-tight mb-6" style={{ color: '#1D2939' }}>
+            L'écosystème<br/>
+            <span style={{ background: 'linear-gradient(90deg, #9333EA, #EC4899)',
+                           WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+                           backgroundClip: 'text' }}>des JO de Paris</span>
+          </h2>
+          <p className="max-w-2xl mx-auto text-lg" style={{ color: '#475569' }}>
+            Survolez un acteur pour révéler ses connexions. Cliquez pour ouvrir sa fiche détaillée.
+          </p>
+        </div>
+
+        <div className="reveal-scale">
+          <div ref={containerRef} className="relative w-full ecosystem-mobile-stack"
+               style={{ height: 'min(72vh, 720px)' }}
+               onClick={(e) => { if (e.target === e.currentTarget) setSelected(null); }}>
+            {/* SVG lines */}
+            <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 1 }}>
+              {lines.map(l => (
+                <line key={l.key} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2}
+                      stroke="#1D2939" strokeWidth="1.5"
+                      className={`connection-line ${l.active ? 'active' : ''}`} />
+              ))}
+            </svg>
+
+            {ACTORS.map(a => {
+              const dim = isDimmed(a.id);
+              const hi = isHighlight(a.id);
+              const sel = selected?.id === a.id;
+              return (
+                <div key={a.id}
+                     className={`actor absolute ${dim ? 'dimmed' : ''} ${hi ? 'highlight' : ''} ${sel ? 'selected' : ''}`}
+                     style={{ top: `${a.pos.top}%`, left: `${a.pos.left}%`, transform: 'translate(-50%, -50%)', zIndex: hi ? 5 : 2 }}
+                     onMouseEnter={() => setHover(a.id)}
+                     onMouseLeave={() => setHover(null)}
+                     onClick={() => setSelected(a)}>
+                  <div className="actor-inner flex flex-col items-center justify-center bg-white rounded-2xl px-5 py-4 transition-all"
+                       style={{ minWidth: '140px',
+                                boxShadow: '0 8px 28px rgba(15, 23, 42, 0.08)',
+                                border: `2px solid ${a.color}` }}>
+                    <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-2"
+                         style={{ background: `${a.color}18` }}>
+                      <Icon name={a.icon} size={24} stroke={a.color} sw={2} />
+                    </div>
+                    <div className="font-bold text-sm text-center" style={{ color: '#1D2939' }}>{a.name}</div>
+                    <div className="text-[10px] uppercase tracking-wider mt-0.5" style={{ color: a.color }}>
+                      {a.keyFact}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="reveal flex items-center justify-center gap-6 mt-10 text-sm" style={{ color: '#475569' }}>
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-px" style={{ background: '#F5B400', boxShadow: '0 0 8px #F5B400' }} />
+            <span>Connexion active</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-px border-t border-dashed" style={{ borderColor: '#1D2939', opacity: 0.4 }} />
+            <span>Lien institutionnel</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Icon name="info" size={16} />
+            <span>Cliquez sur un acteur</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Modal panel */}
+      {selected && (
+        <>
+          <div className="modal-overlay" onClick={() => setSelected(null)} />
+          <aside className="modal-panel">
+            <div className="sticky top-0 z-10 flex items-center justify-between px-8 py-5 backdrop-blur"
+                 style={{ background: 'rgba(250, 247, 242, 0.92)', borderBottom: `1px solid ${selected.color}33` }}>
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-xl flex items-center justify-center"
+                     style={{ background: `${selected.color}1a` }}>
+                  <Icon name={selected.icon} size={22} stroke={selected.color} />
+                </div>
+                <div>
+                  <div className="font-bold text-lg" style={{ color: '#1D2939' }}>{selected.name}</div>
+                  <div className="text-xs uppercase tracking-wider" style={{ color: selected.color }}>{selected.full}</div>
+                </div>
+              </div>
+              <button onClick={() => setSelected(null)}
+                      className="w-10 h-10 rounded-full hover:bg-black/5 flex items-center justify-center transition-colors"
+                      style={{ color: '#1D2939' }} aria-label="Fermer">
+                <Icon name="x" size={20} />
+              </button>
+            </div>
+
+            <div className="px-8 py-8">
+              <div className="rounded-2xl p-5 mb-6"
+                   style={{ background: `${selected.color}10`, border: `1px solid ${selected.color}30` }}>
+                <div className="text-xs uppercase tracking-wider font-bold mb-2" style={{ color: selected.color }}>
+                  Rôle dans les Jeux
+                </div>
+                <p className="text-base leading-relaxed" style={{ color: '#1D2939' }}>{selected.role}</p>
+              </div>
+
+              <h4 className="display text-xl font-bold mb-4" style={{ color: '#1D2939' }}>Missions clés</h4>
+              <ul className="space-y-3 mb-8">
+                {selected.missions.map((m, i) => (
+                  <li key={i} className="flex gap-3">
+                    <div className="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center mt-0.5"
+                         style={{ background: `${selected.color}22`, color: selected.color, fontSize: '11px', fontWeight: 700 }}>
+                      {i + 1}
+                    </div>
+                    <span style={{ color: '#1D2939' }}>{m}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <h4 className="display text-xl font-bold mb-4" style={{ color: '#1D2939' }}>Connexions</h4>
+              <div className="flex flex-wrap gap-2">
+                {selected.connections.map(cid => {
+                  const c = ACTORS.find(x => x.id === cid);
+                  return (
+                    <button key={cid} onClick={() => setSelected(c)}
+                            className="px-3 py-1.5 rounded-full text-xs font-semibold border-2 transition-all hover:scale-105"
+                            style={{ borderColor: c.color, color: c.color, background: `${c.color}10` }}>
+                      {c.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </aside>
+        </>
+      )}
+    </section>
+  );
+}
+
+// ========== SECTION 2 — DASHBOARD ==========
+function CircularGauge({ value, max = 100, label, sublabel, color, size = 180 }) {
+  const radius = size / 2 - 16;
+  const circ = 2 * Math.PI * radius;
+  const pct = Math.min(value / max, 1);
+  const dash = circ * pct;
+  const [anim, setAnim] = useState(0);
+
+  useEffect(() => {
+    const t = setTimeout(() => setAnim(dash), 200);
+    return () => clearTimeout(t);
+  }, [dash]);
+
+  return (
+    <div className="flex flex-col items-center">
+      <div className="relative" style={{ width: size, height: size }}>
+        <svg width={size} height={size} className="gauge-svg">
+          <circle cx={size/2} cy={size/2} r={radius} stroke="rgba(15, 23, 42, 0.08)" strokeWidth="14" fill="none" />
+          <circle cx={size/2} cy={size/2} r={radius} stroke={color} strokeWidth="14" fill="none"
+                  strokeLinecap="round" strokeDasharray={circ}
+                  strokeDashoffset={circ - anim}
+                  style={{ transition: 'stroke-dashoffset 1.5s cubic-bezier(0.16, 1, 0.3, 1)' }} />
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <div className="display text-4xl font-black stat-num" style={{ color: '#1D2939' }}>
+            {value}<span className="text-lg font-medium" style={{ color: '#475569' }}>{sublabel}</span>
+          </div>
+        </div>
+      </div>
+      <div className="mt-3 text-xs uppercase tracking-widest font-bold" style={{ color }}>{label}</div>
+    </div>
+  );
+}
+
+function MedalBadge({ type, size = 'sm' }) {
+  if (!type) return null;
+  const colors = { or: ['#F5B400', '#FFF1CC'], argent: ['#94A3B8', '#E2E8F0'], bronze: ['#CD7F32', '#FBD7B5'] };
+  const [bg, soft] = colors[type] || colors.or;
+  const cls = size === 'lg' ? 'w-7 h-7 text-sm' : 'w-5 h-5 text-[10px]';
+  return (
+    <span className={`inline-flex items-center justify-center rounded-full font-black ${cls}`}
+          style={{ background: bg, color: 'white', boxShadow: `0 2px 8px ${bg}66` }}>
+      {type === 'or' ? '1' : type === 'argent' ? '2' : '3'}
+    </span>
+  );
+}
+
+function DashboardSection() {
+  const [event, setEvent] = useState('400m_4n');
+  const [showOlympicsOnly, setShowOlympicsOnly] = useState(false);
+
+  const eventData = EVENTS[event];
+  const chartData = useMemo(() => {
+    let data = eventData.data;
+    if (showOlympicsOnly) data = data.filter(d => d.event.includes('JO'));
+    return data.map(d => ({ ...d, displayTime: d.time }));
+  }, [event, showOlympicsOnly, eventData]);
+
+  const bestTime = Math.min(...chartData.map(d => d.time));
+
+  const formatTime = (s) => {
+    const m = Math.floor(s / 60);
+    const rest = (s - m * 60).toFixed(2);
+    return m > 0 ? `${m}:${rest.padStart(5, '0')}` : `${rest}`;
+  };
+
+  const CustomTooltip = ({ active, payload }) => {
+    if (!active || !payload?.length) return null;
+    const d = payload[0].payload;
+    return (
+      <div className="bg-white px-4 py-3 rounded-xl shadow-xl border border-slate-100">
+        <div className="text-xs uppercase tracking-wider mb-1" style={{ color: eventData.color }}>{d.month}</div>
+        <div className="font-bold text-sm" style={{ color: '#1D2939' }}>{d.event}</div>
+        <div className="display text-2xl font-black stat-num mt-1" style={{ color: '#1D2939' }}>{d.label}</div>
+        {d.note && <div className="text-xs mt-1" style={{ color: '#475569' }}>{d.note}</div>}
+        {d.medal && <div className="mt-2 flex items-center gap-2"><MedalBadge type={d.medal} /> <span className="text-xs font-semibold uppercase">{d.medal}</span></div>}
+      </div>
+    );
+  };
+
+  return (
+    <section id="dashboard" className="relative py-32 px-6"
+             style={{ background: 'linear-gradient(180deg, #F1ECE2 0%, #FAF7F2 100%)' }}>
+      <div className="max-w-7xl mx-auto">
+        <div className="reveal text-center mb-16">
+          <div className="flex items-center justify-center gap-3 mb-4">
+            <div className="h-px w-12" style={{ background: '#EC4899' }} />
+            <span className="text-sm tracking-[0.3em] uppercase font-semibold" style={{ color: '#EC4899' }}>
+              Exercice 2 · Dashboard analytique
+            </span>
+            <div className="h-px w-12" style={{ background: '#EC4899' }} />
+          </div>
+          <h2 className="display text-5xl md:text-7xl font-black leading-tight mb-6" style={{ color: '#1D2939' }}>
+            Léon Marchand,<br/>
+            <span style={{ background: 'linear-gradient(90deg, #EC4899, #F5B400)',
+                           WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+                           backgroundClip: 'text' }}>chronos & médailles</span>
+          </h2>
+          <p className="max-w-2xl mx-auto text-lg" style={{ color: '#475569' }}>
+            Filtrez par épreuve pour explorer la progression du quadruple champion olympique
+            tout au long de la saison 2024.
+          </p>
+        </div>
+
+        {/* Filters */}
+        <div className="reveal flex flex-wrap items-center gap-3 mb-8 justify-center">
+          {Object.entries(EVENTS).map(([k, v]) => (
+            <button key={k} onClick={() => setEvent(k)}
+                    className={`px-5 py-2.5 rounded-full text-sm font-semibold transition-all border-2 ${event === k ? 'text-white shadow-lg' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'}`}
+                    style={event === k ? { background: v.color, borderColor: v.color, boxShadow: `0 8px 20px ${v.color}44` } : {}}>
+              {v.short}
+            </button>
+          ))}
+          <div className="w-px h-8 bg-slate-200 mx-2" />
+          <button onClick={() => setShowOlympicsOnly(!showOlympicsOnly)}
+                  className={`flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold transition-all border-2 ${showOlympicsOnly ? 'bg-[#1D2939] text-white border-[#1D2939]' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'}`}>
+            <Icon name="filter" size={14} />
+            JO uniquement
+          </button>
+        </div>
+
+        {/* Main dashboard grid */}
+        <div className="reveal-scale grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+          {/* Chart */}
+          <div className="lg:col-span-2 bg-white rounded-3xl p-8 shadow-lg" style={{ border: '1px solid rgba(15, 23, 42, 0.06)' }}>
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <div className="text-xs uppercase tracking-widest font-semibold" style={{ color: eventData.color }}>Progression</div>
+                <h3 className="display text-2xl font-bold" style={{ color: '#1D2939' }}>{eventData.label} — saison 2024</h3>
+              </div>
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full" style={{ background: `${eventData.color}15`, color: eventData.color }}>
+                <Icon name="timer" size={14} />
+                <span className="text-xs font-bold">Meilleur : {formatTime(bestTime)}</span>
+              </div>
+            </div>
+
+            <div style={{ height: 340 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData} margin={{ top: 20, right: 16, left: 8, bottom: 70 }}>
+                  <defs>
+                    <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={eventData.color} stopOpacity={0.95} />
+                      <stop offset="100%" stopColor={eventData.color} stopOpacity={0.6} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(15, 23, 42, 0.06)" />
+                  <XAxis dataKey="event" angle={-30} textAnchor="end" interval={0} height={90}
+                         tick={{ fill: '#475569', fontSize: 11 }} stroke="rgba(15, 23, 42, 0.1)" />
+                  <YAxis tick={{ fill: '#475569', fontSize: 11 }} stroke="rgba(15, 23, 42, 0.1)"
+                         tickFormatter={formatTime} domain={['dataMin - 5', 'dataMax + 5']} />
+                  <Tooltip content={<CustomTooltip />} cursor={{ fill: `${eventData.color}10` }} />
+                  <ReferenceLine y={bestTime} stroke={eventData.color} strokeDasharray="4 4" strokeWidth={1.5}
+                                 label={{ value: 'Best', fill: eventData.color, fontSize: 10, position: 'right' }} />
+                  <Bar dataKey="displayTime" fill="url(#barGrad)" radius={[8, 8, 0, 0]} animationDuration={900}>
+                    {chartData.map((d, i) => (
+                      <Cell key={i} fill={d.medal === 'or' ? '#F5B400' : (d.medal === 'argent' ? '#94A3B8' : (d.medal === 'bronze' ? '#CD7F32' : eventData.color))} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+
+            {/* Race cards */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
+              {chartData.map((d, i) => (
+                <div key={i} className="rounded-xl p-3" style={{ background: '#FAF7F2', border: '1px solid rgba(15,23,42,0.06)' }}>
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[10px] uppercase tracking-widest font-bold" style={{ color: eventData.color }}>{d.month}</span>
+                    {d.medal && <MedalBadge type={d.medal} />}
+                  </div>
+                  <div className="display text-xl font-black stat-num" style={{ color: '#1D2939' }}>{d.label}</div>
+                  <div className="text-[11px] mt-0.5 leading-tight" style={{ color: '#475569' }}>{d.event}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Gauges */}
+          <div className="bg-white rounded-3xl p-8 shadow-lg flex flex-col gap-6" style={{ border: '1px solid rgba(15, 23, 42, 0.06)' }}>
+            <div>
+              <div className="text-xs uppercase tracking-widest font-semibold" style={{ color: '#9333EA' }}>Indicateurs physiologiques</div>
+              <h3 className="display text-2xl font-bold" style={{ color: '#1D2939' }}>Forme du nageur</h3>
+            </div>
+            <div className="flex-1 flex flex-col items-center justify-center gap-8">
+              <CircularGauge value={82} sublabel=" ml/kg/min" label="VMA · O₂max" color="#EC4899" size={160} />
+              <CircularGauge value={94} sublabel="%" label="Indice de récupération" color="#10B981" size={160} />
+            </div>
+            <div className="grid grid-cols-2 gap-3 pt-4 border-t" style={{ borderColor: 'rgba(15, 23, 42, 0.08)' }}>
+              <div className="text-center">
+                <div className="display text-2xl font-black stat-num" style={{ color: '#1D2939' }}>1,87 m</div>
+                <div className="text-[10px] uppercase tracking-widest" style={{ color: '#475569' }}>Taille</div>
+              </div>
+              <div className="text-center">
+                <div className="display text-2xl font-black stat-num" style={{ color: '#1D2939' }}>78 kg</div>
+                <div className="text-[10px] uppercase tracking-widest" style={{ color: '#475569' }}>Poids</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Season summary */}
+        <div className="reveal-scale bg-white rounded-3xl p-8 shadow-lg" style={{ border: '1px solid rgba(15, 23, 42, 0.06)' }}>
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <div className="text-xs uppercase tracking-widest font-semibold" style={{ color: '#F5B400' }}>Saison complète</div>
+              <h3 className="display text-2xl font-bold" style={{ color: '#1D2939' }}>Récolte de médailles par phase</h3>
+            </div>
+            <div className="flex items-center gap-2 text-xs uppercase tracking-wider font-semibold" style={{ color: '#475569' }}>
+              <span className="flex items-center gap-1"><div className="w-3 h-3 rounded-full" style={{ background: '#F5B400' }} />Or</span>
+              <span className="flex items-center gap-1"><div className="w-3 h-3 rounded-full" style={{ background: '#94A3B8' }} />Argent</span>
+              <span className="flex items-center gap-1"><div className="w-3 h-3 rounded-full" style={{ background: '#CD7F32' }} />Bronze</span>
+            </div>
+          </div>
+          <div style={{ height: 280 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={SEASON_SUMMARY} margin={{ top: 10, right: 16, left: 0, bottom: 10 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(15, 23, 42, 0.06)" />
+                <XAxis dataKey="phase" tick={{ fill: '#475569', fontSize: 12 }} stroke="rgba(15, 23, 42, 0.1)" />
+                <YAxis tick={{ fill: '#475569', fontSize: 12 }} stroke="rgba(15, 23, 42, 0.1)" />
+                <Tooltip cursor={{ fill: 'rgba(245, 180, 0, 0.06)' }}
+                         contentStyle={{ borderRadius: 12, border: 'none', boxShadow: '0 12px 30px rgba(15, 23, 42, 0.15)' }} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Bar dataKey="or" stackId="m" fill="#F5B400" radius={[0, 0, 0, 0]} name="Or" />
+                <Bar dataKey="argent" stackId="m" fill="#94A3B8" name="Argent" />
+                <Bar dataKey="bronze" stackId="m" fill="#CD7F32" radius={[8, 8, 0, 0]} name="Bronze" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ========== SECTION 3 — RÉCIT IMMERSIF ==========
+function BeforeAfterSlider() {
+  const [pos, setPos] = useState(50);
+  const ref = useRef(null);
+  const dragging = useRef(false);
+
+  const onMove = useCallback((clientX) => {
+    if (!ref.current) return;
+    const rect = ref.current.getBoundingClientRect();
+    const p = ((clientX - rect.left) / rect.width) * 100;
+    setPos(Math.max(2, Math.min(98, p)));
+  }, []);
+
+  useEffect(() => {
+    const move = (e) => { if (dragging.current) onMove(e.touches ? e.touches[0].clientX : e.clientX); };
+    const up = () => { dragging.current = false; };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('touchmove', move);
+    window.addEventListener('mouseup', up);
+    window.addEventListener('touchend', up);
+    return () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('touchmove', move);
+      window.removeEventListener('mouseup', up);
+      window.removeEventListener('touchend', up);
+    };
+  }, [onMove]);
+
+  // Inline SVG illustrations as background-image data URIs
+  const beforeSVG = `
+    <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 450'>
+      <defs>
+        <linearGradient id='sky2016' x1='0' y1='0' x2='0' y2='1'>
+          <stop offset='0' stop-color='#7E8B95'/><stop offset='1' stop-color='#A0A8AE'/>
+        </linearGradient>
+        <linearGradient id='water2016' x1='0' y1='0' x2='0' y2='1'>
+          <stop offset='0' stop-color='#5D6F7F'/><stop offset='1' stop-color='#3D4D5D'/>
+        </linearGradient>
+      </defs>
+      <rect width='800' height='280' fill='url(#sky2016)'/>
+      <rect y='280' width='800' height='170' fill='url(#water2016)'/>
+      <!-- Bridges -->
+      <rect x='340' y='265' width='120' height='20' fill='#5C6770'/>
+      <rect x='350' y='285' width='8' height='30' fill='#5C6770'/>
+      <rect x='378' y='285' width='8' height='30' fill='#5C6770'/>
+      <rect x='406' y='285' width='8' height='30' fill='#5C6770'/>
+      <rect x='434' y='285' width='8' height='30' fill='#5C6770'/>
+      <!-- Buildings -->
+      <rect x='30' y='180' width='80' height='105' fill='#787E84'/>
+      <rect x='130' y='150' width='60' height='135' fill='#6E7378'/>
+      <rect x='600' y='160' width='90' height='125' fill='#727478'/>
+      <rect x='700' y='200' width='70' height='85' fill='#7E848A'/>
+      <!-- Tour Eiffel silhouette -->
+      <path d='M 230 80 L 250 70 L 245 130 L 260 280 L 200 280 L 215 130 L 210 70 Z' fill='#5A636B' opacity='0.9'/>
+      <!-- Murky water ripples -->
+      <path d='M 0 320 Q 100 310 200 320 T 400 320 T 600 320 T 800 320' fill='none' stroke='#4A5868' stroke-width='2' opacity='0.6'/>
+      <path d='M 0 360 Q 100 350 200 360 T 400 360 T 600 360 T 800 360' fill='none' stroke='#4A5868' stroke-width='2' opacity='0.4'/>
+      <!-- Trash/dirt -->
+      <circle cx='160' cy='340' r='6' fill='#2F3942'/>
+      <circle cx='280' cy='400' r='4' fill='#3F4852'/>
+      <circle cx='520' cy='380' r='5' fill='#2F3942'/>
+      <ellipse cx='450' cy='420' rx='10' ry='3' fill='#3F4852'/>
+      <ellipse cx='620' cy='350' rx='12' ry='3' fill='#363F49'/>
+    </svg>
+  `;
+  const afterSVG = `
+    <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 450'>
+      <defs>
+        <linearGradient id='sky2024' x1='0' y1='0' x2='0' y2='1'>
+          <stop offset='0' stop-color='#7BB7E6'/><stop offset='1' stop-color='#B4D5EE'/>
+        </linearGradient>
+        <linearGradient id='water2024' x1='0' y1='0' x2='0' y2='1'>
+          <stop offset='0' stop-color='#3D8FD1'/><stop offset='1' stop-color='#206BAE'/>
+        </linearGradient>
+      </defs>
+      <rect width='800' height='280' fill='url(#sky2024)'/>
+      <rect y='280' width='800' height='170' fill='url(#water2024)'/>
+      <!-- Bridge with flags -->
+      <rect x='340' y='265' width='120' height='20' fill='#1D2939'/>
+      <rect x='350' y='285' width='8' height='30' fill='#1D2939'/>
+      <rect x='378' y='285' width='8' height='30' fill='#1D2939'/>
+      <rect x='406' y='285' width='8' height='30' fill='#1D2939'/>
+      <rect x='434' y='285' width='8' height='30' fill='#1D2939'/>
+      <!-- Olympic rings -->
+      <g transform='translate(360, 245)'>
+        <circle cx='0' cy='0' r='6' fill='none' stroke='#2C66B0' stroke-width='2'/>
+        <circle cx='14' cy='0' r='6' fill='none' stroke='#1D1D1D' stroke-width='2'/>
+        <circle cx='28' cy='0' r='6' fill='none' stroke='#E32636' stroke-width='2'/>
+        <circle cx='7' cy='8' r='6' fill='none' stroke='#F5B400' stroke-width='2'/>
+        <circle cx='21' cy='8' r='6' fill='none' stroke='#009A44' stroke-width='2'/>
+      </g>
+      <!-- Buildings cleaned -->
+      <rect x='30' y='180' width='80' height='105' fill='#E8E4DC'/>
+      <rect x='130' y='150' width='60' height='135' fill='#D6D2CA'/>
+      <rect x='600' y='160' width='90' height='125' fill='#E0DDD5'/>
+      <rect x='700' y='200' width='70' height='85' fill='#D8D4CC'/>
+      <!-- Windows -->
+      <g fill='#F5B400' opacity='0.6'>
+        <rect x='40' y='200' width='6' height='10'/><rect x='55' y='200' width='6' height='10'/>
+        <rect x='70' y='200' width='6' height='10'/><rect x='85' y='200' width='6' height='10'/>
+        <rect x='40' y='225' width='6' height='10'/><rect x='55' y='225' width='6' height='10'/>
+        <rect x='70' y='225' width='6' height='10'/><rect x='85' y='225' width='6' height='10'/>
+      </g>
+      <!-- Tour Eiffel illuminated -->
+      <path d='M 230 80 L 250 70 L 245 130 L 260 280 L 200 280 L 215 130 L 210 70 Z' fill='#3F4852'/>
+      <!-- Eiffel sparkles -->
+      <g fill='#F5B400'>
+        <circle cx='225' cy='110' r='1.5'/><circle cx='235' cy='140' r='1.5'/>
+        <circle cx='245' cy='170' r='1.5'/><circle cx='220' cy='195' r='1.5'/>
+        <circle cx='240' cy='220' r='1.5'/><circle cx='225' cy='250' r='1.5'/>
+      </g>
+      <!-- Clean water sparkles -->
+      <path d='M 0 320 Q 100 314 200 320 T 400 320 T 600 320 T 800 320' fill='none' stroke='#FFFFFF' stroke-width='2' opacity='0.5'/>
+      <path d='M 0 360 Q 100 354 200 360 T 400 360 T 600 360 T 800 360' fill='none' stroke='#FFFFFF' stroke-width='2' opacity='0.4'/>
+      <!-- Swimmers -->
+      <g fill='#F5B400'>
+        <ellipse cx='160' cy='370' rx='10' ry='4'/><circle cx='150' cy='370' r='3'/>
+        <ellipse cx='320' cy='400' rx='10' ry='4'/><circle cx='310' cy='400' r='3'/>
+        <ellipse cx='480' cy='385' rx='10' ry='4'/><circle cx='470' cy='385' r='3'/>
+      </g>
+      <!-- Boat -->
+      <g transform='translate(560, 340)'>
+        <path d='M 0 0 L 80 0 L 70 18 L 10 18 Z' fill='#1D2939'/>
+        <rect x='25' y='-15' width='30' height='15' fill='#EC4899'/>
+      </g>
+      <!-- Sun reflection -->
+      <ellipse cx='400' cy='340' rx='180' ry='8' fill='#F5B400' opacity='0.18'/>
+    </svg>
+  `;
+  const beforeURL = `url("data:image/svg+xml;utf8,${encodeURIComponent(beforeSVG)}")`;
+  const afterURL = `url("data:image/svg+xml;utf8,${encodeURIComponent(afterSVG)}")`;
+
+  return (
+    <div ref={ref} className="ba"
+         onMouseDown={(e) => { dragging.current = true; onMove(e.clientX); }}
+         onTouchStart={(e) => { dragging.current = true; onMove(e.touches[0].clientX); }}>
+      <div className="ba-img" style={{ backgroundImage: beforeURL }} />
+      <div className="ba-after" style={{ width: `${pos}%` }}>
+        <div className="ba-img" style={{ backgroundImage: afterURL, width: `${100 / (pos / 100) || 100}%`, maxWidth: '10000px' }} />
+      </div>
+      <div className="ba-label" style={{ left: 18, background: 'rgba(15, 23, 42, 0.7)', color: 'white' }}>2024 · Baignade</div>
+      <div className="ba-label" style={{ right: 18, background: 'rgba(15, 23, 42, 0.7)', color: 'white' }}>2016 · Pollution</div>
+      <div className="ba-handle" style={{ left: `${pos}%` }}>
+        <div className="ba-knob">⇆</div>
+      </div>
+    </div>
+  );
+}
+
+function RecitSection() {
+  return (
+    <section id="recit" className="relative py-32 px-6 overflow-hidden"
+             style={{ background: 'linear-gradient(180deg, #FAF7F2 0%, #1D2939 100%)' }}>
+      <div className="max-w-5xl mx-auto">
+
+        <div className="reveal text-center mb-16">
+          <div className="flex items-center justify-center gap-3 mb-4">
+            <div className="h-px w-12" style={{ background: '#F5B400' }} />
+            <span className="text-sm tracking-[0.3em] uppercase font-semibold" style={{ color: '#F5B400' }}>
+              Exercice 3 · Récit immersif
+            </span>
+            <div className="h-px w-12" style={{ background: '#F5B400' }} />
+          </div>
+          <h2 className="display text-5xl md:text-7xl font-black leading-tight mb-6" style={{ color: '#1D2939' }}>
+            Saint-Denis,<br/>
+            <span style={{ background: 'linear-gradient(90deg, #F5B400, #EC4899)',
+                           WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+                           backgroundClip: 'text' }}>vue de l'intérieur</span>
+          </h2>
+          <p className="max-w-2xl mx-auto text-lg" style={{ color: '#475569' }}>
+            Le témoignage de Karim, habitant de Saint-Denis, sur l'avant, le pendant et l'après des Jeux.
+          </p>
+        </div>
+
+        <div className="reveal-left mb-16">
+          <div className="flex items-start gap-6 max-w-3xl mx-auto">
+            <div className="flex-shrink-0 w-20 h-20 rounded-full flex items-center justify-center display text-3xl font-black text-white"
+                 style={{ background: 'linear-gradient(135deg, #EC4899, #9333EA)',
+                          boxShadow: '0 12px 30px rgba(147, 51, 234, 0.35)' }}>K</div>
+            <div>
+              <div className="text-xs uppercase tracking-widest font-semibold mb-1" style={{ color: '#EC4899' }}>
+                Témoin · Saint-Denis
+              </div>
+              <h3 className="display text-3xl font-bold" style={{ color: '#1D2939' }}>Karim, 34 ans</h3>
+              <p className="text-base mt-1" style={{ color: '#475569' }}>
+                Vit à 600 m du Stade de France. Habitait Saint-Denis bien avant que les Jeux ne s'y posent.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <article className="prose-custom space-y-12">
+          <div className="reveal-right">
+            <h4 className="display text-2xl font-bold mb-3" style={{ color: '#1D2939' }}>1 · Avant 2024 : un quartier oublié</h4>
+            <p className="text-lg leading-relaxed" style={{ color: '#1D2939' }}>
+              « Avant les Jeux, on parlait de Saint-Denis pour le 9-3, pour le RER B qui tombe en panne, pour la
+              basilique qu'on voyait à la télé sans jamais y mettre les pieds. La gare, c'était un lieu de passage.
+              Le canal, on s'en méfiait. Les gens nous voyaient comme une zone à éviter. »
+            </p>
+          </div>
+
+          <div className="reveal-left">
+            <h4 className="display text-2xl font-bold mb-3" style={{ color: '#1D2939' }}>2 · L'annonce, en 2017 : entre méfiance et espoir</h4>
+            <p className="text-lg leading-relaxed" style={{ color: '#1D2939' }}>
+              « Quand Tony Estanguet est venu présenter le projet, beaucoup se sont dit : "encore une promesse
+              parisienne". Le Village olympique, le Centre Aquatique, la nouvelle gare… On nous parlait d'héritage,
+              mais l'héritage des grandes opérations, on connaissait. C'est souvent : les nouveaux arrivants prennent
+              tout, les anciens partent. »
+            </p>
+          </div>
+
+          <div className="reveal-scale">
+            <div className="bg-white rounded-3xl p-2 shadow-2xl" style={{ border: '1px solid rgba(15, 23, 42, 0.06)' }}>
+              <BeforeAfterSlider />
+              <div className="px-6 py-4 text-center">
+                <div className="text-xs uppercase tracking-widest font-semibold mb-1" style={{ color: '#06B6D4' }}>
+                  Glissez la poignée
+                </div>
+                <p className="text-sm" style={{ color: '#475569' }}>
+                  La Seine en 2016 (polluée, interdite à la baignade) vs en 2024 (1,4 Md€ d'investissement, triathlon et 10 km eau libre).
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="reveal-right">
+            <h4 className="display text-2xl font-bold mb-3" style={{ color: '#1D2939' }}>3 · L'effervescence 2024 : la ville change de visage</h4>
+            <p className="text-lg leading-relaxed" style={{ color: '#1D2939' }}>
+              « En quelques mois, les rues ont été repavées, des arbres plantés, le canal nettoyé. La gare de
+              Saint-Denis Pleyel a ouvert : 800 mètres de quais flambant neufs, des escalators qui marchent.
+              Les commerçants ont reçu des aides pour repeindre leurs devantures. Pour la première fois,
+              je voyais des touristes me demander leur chemin en anglais. »
+            </p>
+          </div>
+
+          <div className="reveal-left">
+            <div className="art-deco-quote">
+              <Icon name="quote" size={32} className="mx-auto mb-4" stroke="#F5B400" />
+              <p className="display text-3xl md:text-4xl font-medium italic leading-snug mb-6" style={{ color: '#1D2939' }}>
+                « C'était comme si on avait enfin le droit d'exister sur la carte. »
+              </p>
+              <div className="flex items-center justify-center gap-3">
+                <div className="deco-diamond" style={{ background: '#F5B400' }} />
+                <div className="text-sm uppercase tracking-widest font-bold" style={{ color: '#9333EA' }}>
+                  Bakary, voisin de Karim
+                </div>
+                <div className="deco-diamond" style={{ background: '#F5B400' }} />
+              </div>
+            </div>
+          </div>
+
+          <div className="reveal-right">
+            <h4 className="display text-2xl font-bold mb-3" style={{ color: '#1D2939' }}>4 · Les Jeux : un Saint-Denis joyeux</h4>
+            <p className="text-lg leading-relaxed" style={{ color: '#1D2939' }}>
+              « Pendant trois semaines, on a vécu autre chose. Mes enfants ont vu Léon Marchand sur écran géant
+              place du 8 mai. Des familles entières dansaient devant la mairie. Les bénévoles en uniforme bleu et
+              jaune étaient partout, polis, souriants. Le RER B est arrivé à l'heure — je vous jure. »
+            </p>
+          </div>
+
+          <div className="reveal-left">
+            <h4 className="display text-2xl font-bold mb-3" style={{ color: '#1D2939' }}>5 · Le Village olympique : un quartier qui naît</h4>
+            <p className="text-lg leading-relaxed" style={{ color: '#1D2939' }}>
+              « Le Village, c'est 2 800 logements qui sortent de terre. Aujourd'hui en reconversion : 40 % de
+              logements sociaux promis, des écoles, des bureaux. On va voir si la promesse tient. Pour l'instant,
+              c'est propre, c'est neuf, c'est calme. »
+            </p>
+          </div>
+
+          <div className="reveal-right">
+            <h4 className="display text-2xl font-bold mb-3" style={{ color: '#1D2939' }}>6 · Le Centre Aquatique : un cadeau qui reste</h4>
+            <p className="text-lg leading-relaxed" style={{ color: '#1D2939' }}>
+              « Mes filles vont y nager. Une piscine olympique, en Seine-Saint-Denis, où plus d'un enfant sur deux
+              ne sait pas nager — c'était inimaginable il y a dix ans. C'est le premier équipement neuf des Jeux
+              depuis 1924. Ça, c'est de l'héritage. »
+            </p>
+          </div>
+
+          <div className="reveal-left">
+            <h4 className="display text-2xl font-bold mb-3" style={{ color: '#1D2939' }}>7 · L'après : la peur de la gentrification</h4>
+            <p className="text-lg leading-relaxed" style={{ color: '#1D2939' }}>
+              « Maintenant, les loyers commencent à grimper autour du Village. Les anciens commerçants
+              s'inquiètent. Le 9-3 est devenu vendable. Tant mieux pour l'image, mais à quel prix pour les gens
+              qui ont fait Saint-Denis ? La question reste ouverte. »
+            </p>
+          </div>
+
+          <div className="reveal-right">
+            <h4 className="display text-2xl font-bold mb-3" style={{ color: '#1D2939' }}>8 · Et après ?</h4>
+            <p className="text-lg leading-relaxed" style={{ color: '#1D2939' }}>
+              « Je veux croire que ce que les Jeux ont commencé, on va pouvoir le continuer. Pas seulement
+              les bâtiments — l'attention. Que Saint-Denis ne redevienne pas une carte postale qu'on regarde
+              de loin une fois la flamme éteinte. »
+            </p>
+          </div>
+
+        </article>
+
+        {/* Final stats */}
+        <div className="reveal-scale mt-20 grid grid-cols-2 md:grid-cols-4 gap-4">
+          {[
+            { v: '2 800', l: 'Logements Village', c: '#F5B400' },
+            { v: '40 %', l: 'Logements sociaux', c: '#EC4899' },
+            { v: '1,4 Md€', l: 'Seine baignable', c: '#06B6D4' },
+            { v: '1924', l: 'Premier équipement neuf depuis', c: '#9333EA' }
+          ].map((s, i) => (
+            <div key={i} className="text-center rounded-2xl p-6 backdrop-blur"
+                 style={{ background: 'rgba(255, 255, 255, 0.04)', border: '1px solid rgba(245, 180, 0, 0.2)' }}>
+              <div className="display text-3xl md:text-4xl font-black stat-num" style={{ color: s.c }}>{s.v}</div>
+              <div className="text-xs uppercase tracking-widest mt-1" style={{ color: 'rgba(255,255,255,0.7)' }}>{s.l}</div>
+            </div>
+          ))}
+        </div>
+
+      </div>
+    </section>
+  );
+}
+
+// ========== SECTION 4 — INNOVATION ==========
+function InnovationSection() {
+  const [cat, setCat] = useState('Tout');
+  const [selected, setSelected] = useState(null);
+
+  const filtered = useMemo(() => {
+    if (cat === 'Tout') return INNOVATIONS;
+    return INNOVATIONS.filter(i => i.cat === cat);
+  }, [cat]);
+
+  const radarData = (impact) => Object.entries(impact).map(([k, v]) => ({ axis: k, value: v }));
+
+  return (
+    <section id="innovation" className="relative py-32 px-6"
+             style={{ background: 'linear-gradient(180deg, #1D2939 0%, #243042 100%)' }}>
+      {/* Pattern */}
+      <svg className="absolute inset-0 w-full h-full opacity-[0.05]" preserveAspectRatio="none" viewBox="0 0 1200 800">
+        <defs>
+          <pattern id="innov-grid" width="60" height="60" patternUnits="userSpaceOnUse">
+            <circle cx="30" cy="30" r="1" fill="#F5B400"/>
+          </pattern>
+        </defs>
+        <rect width="1200" height="800" fill="url(#innov-grid)"/>
+      </svg>
+
+      <div className="relative max-w-7xl mx-auto">
+        <div className="reveal text-center mb-12">
+          <div className="flex items-center justify-center gap-3 mb-4">
+            <div className="h-px w-12" style={{ background: '#F5B400' }} />
+            <span className="text-sm tracking-[0.3em] uppercase font-semibold" style={{ color: '#F5B400' }}>
+              Exercice 4 · Innovation
+            </span>
+            <div className="h-px w-12" style={{ background: '#F5B400' }} />
+          </div>
+          <h2 className="display text-5xl md:text-7xl font-black leading-tight mb-6 text-white">
+            Les Jeux,<br/>
+            <span style={{ background: 'linear-gradient(90deg, #F5B400, #EC4899, #9333EA)',
+                           WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
+                           backgroundClip: 'text' }}>laboratoire technologique</span>
+          </h2>
+          <p className="max-w-2xl mx-auto text-lg" style={{ color: 'rgba(255, 255, 255, 0.7)' }}>
+            Huit innovations majeures cartographiées par impact. Filtrez par catégorie pour explorer.
+          </p>
+        </div>
+
+        {/* Tabs */}
+        <div className="reveal flex flex-wrap items-center gap-2 justify-center mb-12">
+          {INNOV_CATEGORIES.map(c => (
+            <button key={c} onClick={() => setCat(c)}
+                    className={`tab px-5 py-2.5 rounded-full text-sm font-semibold border-2 transition-all
+                                ${cat === c ? 'bg-white text-[#1D2939] border-white shadow-xl' : 'bg-transparent text-white/80 border-white/20 hover:border-yellow-400/60 hover:text-yellow-400'}`}>
+              {c}
+              {cat === c && <span className="ml-2 text-xs opacity-60">({c === 'Tout' ? INNOVATIONS.length : INNOVATIONS.filter(i => i.cat === c).length})</span>}
+            </button>
+          ))}
+        </div>
+
+        {/* Grid */}
+        <div className="reveal-scale grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filtered.map(inn => (
+            <div key={inn.id} className="innov-card rounded-3xl p-6 cursor-pointer overflow-hidden relative"
+                 style={{ background: 'rgba(255, 255, 255, 0.04)', border: '1px solid rgba(245, 180, 0, 0.15)', backdropFilter: 'blur(10px)' }}
+                 onClick={() => setSelected(inn)}>
+              {/* Glow */}
+              <div className="absolute -top-12 -right-12 w-32 h-32 rounded-full opacity-40 blur-2xl"
+                   style={{ background: inn.color }} />
+
+              <div className="relative">
+                <div className="flex items-start justify-between mb-4">
+                  <div className="w-12 h-12 rounded-xl flex items-center justify-center"
+                       style={{ background: `${inn.color}22`, border: `1px solid ${inn.color}55` }}>
+                    <Icon name={inn.icon} size={24} stroke={inn.color} />
+                  </div>
+                  <span className="text-[10px] uppercase tracking-widest font-bold px-3 py-1.5 rounded-full"
+                        style={{ background: `${inn.color}22`, color: inn.color }}>
+                    {inn.cat}
+                  </span>
+                </div>
+
+                <h3 className="display text-xl font-bold mb-3 text-white">{inn.title}</h3>
+                <p className="text-sm mb-5 leading-relaxed" style={{ color: 'rgba(255,255,255,0.7)' }}>{inn.pitch}</p>
+
+                {/* Mini radar */}
+                <div style={{ height: 180 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <RadarChart data={radarData(inn.impact)} outerRadius="78%">
+                      <PolarGrid stroke="rgba(255, 255, 255, 0.18)" />
+                      <PolarAngleAxis dataKey="axis" tick={{ fill: 'rgba(255,255,255,0.7)', fontSize: 10 }} />
+                      <PolarRadiusAxis tick={false} axisLine={false} domain={[0, 100]} />
+                      <Radar dataKey="value" stroke={inn.color} fill={inn.color} fillOpacity={0.35} strokeWidth={2} />
+                    </RadarChart>
+                  </ResponsiveContainer>
+                </div>
+
+                {/* Metrics */}
+                <div className="grid grid-cols-2 gap-2 mt-4">
+                  {inn.metrics.map((m, i) => (
+                    <div key={i} className="px-3 py-2 rounded-lg" style={{ background: 'rgba(0,0,0,0.25)' }}>
+                      <div className="display text-lg font-black stat-num" style={{ color: inn.color }}>{m.val}</div>
+                      <div className="text-[10px] uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.6)' }}>{m.label}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <button className="mt-5 w-full text-left flex items-center justify-between text-sm font-semibold py-2"
+                        style={{ color: inn.color }}>
+                  Détails de l'innovation
+                  <Icon name="chevRight" size={16} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Strategic recommendations */}
+        <div className="reveal mt-20 grid grid-cols-1 md:grid-cols-3 gap-6">
+          {[
+            { t: 'Encadrement éthique', d: "Garantir un cadre juridique stable pour la vidéo-surveillance algorithmique au-delà de 2025.", c: '#EC4899', i: 'shield' },
+            { t: 'Réutilisation post-JO', d: "Sanctuariser le legs technologique (5G, cybersécurité, IA accessibilité) pour les territoires hôtes.", c: '#F5B400', i: 'layers' },
+            { t: 'Sobriété numérique', d: "Maintenir la trajectoire carbone : tout futur déploiement doit prouver son utilité écologique.", c: '#10B981', i: 'leaf' }
+          ].map((r, i) => (
+            <div key={i} className="rounded-2xl p-6"
+                 style={{ background: 'rgba(255,255,255,0.04)', border: `1px solid ${r.c}55` }}>
+              <div className="w-11 h-11 rounded-xl flex items-center justify-center mb-4"
+                   style={{ background: `${r.c}22` }}>
+                <Icon name={r.i} size={22} stroke={r.c} />
+              </div>
+              <h4 className="display text-xl font-bold mb-2 text-white">{r.t}</h4>
+              <p className="text-sm leading-relaxed" style={{ color: 'rgba(255,255,255,0.7)' }}>{r.d}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Detail Modal */}
+      {selected && (
+        <>
+          <div className="modal-overlay" onClick={() => setSelected(null)} />
+          <aside className="modal-panel">
+            <div className="sticky top-0 z-10 flex items-center justify-between px-8 py-5 backdrop-blur"
+                 style={{ background: 'rgba(250, 247, 242, 0.92)', borderBottom: `1px solid ${selected.color}33` }}>
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-xl flex items-center justify-center"
+                     style={{ background: `${selected.color}1a` }}>
+                  <Icon name={selected.icon} size={22} stroke={selected.color} />
+                </div>
+                <div>
+                  <div className="text-xs uppercase tracking-wider" style={{ color: selected.color }}>{selected.cat}</div>
+                  <div className="font-bold text-lg" style={{ color: '#1D2939' }}>{selected.title}</div>
+                </div>
+              </div>
+              <button onClick={() => setSelected(null)}
+                      className="w-10 h-10 rounded-full hover:bg-black/5 flex items-center justify-center transition-colors"
+                      style={{ color: '#1D2939' }} aria-label="Fermer">
+                <Icon name="x" size={20} />
+              </button>
+            </div>
+
+            <div className="px-8 py-8">
+              <p className="text-base leading-relaxed mb-6" style={{ color: '#1D2939' }}>{selected.detail}</p>
+
+              <h4 className="display text-xl font-bold mb-4" style={{ color: '#1D2939' }}>Profil d'impact</h4>
+              <div style={{ height: 260 }} className="bg-slate-50 rounded-2xl p-4 mb-6">
+                <ResponsiveContainer width="100%" height="100%">
+                  <RadarChart data={radarData(selected.impact)}>
+                    <PolarGrid stroke="rgba(15, 23, 42, 0.12)" />
+                    <PolarAngleAxis dataKey="axis" tick={{ fill: '#1D2939', fontSize: 12, fontWeight: 600 }} />
+                    <PolarRadiusAxis tick={{ fill: '#475569', fontSize: 10 }} axisLine={false} domain={[0, 100]} />
+                    <Radar dataKey="value" stroke={selected.color} fill={selected.color} fillOpacity={0.45} strokeWidth={2.5} />
+                  </RadarChart>
+                </ResponsiveContainer>
+              </div>
+
+              <h4 className="display text-xl font-bold mb-4" style={{ color: '#1D2939' }}>Indicateurs clés</h4>
+              <div className="grid grid-cols-2 gap-3 mb-6">
+                {selected.metrics.map((m, i) => (
+                  <div key={i} className="rounded-xl p-4" style={{ background: `${selected.color}10`, border: `1px solid ${selected.color}30` }}>
+                    <div className="display text-2xl font-black stat-num" style={{ color: selected.color }}>{m.val}</div>
+                    <div className="text-xs uppercase tracking-widest mt-1" style={{ color: '#475569' }}>{m.label}</div>
+                  </div>
+                ))}
+              </div>
+
+              <h4 className="display text-xl font-bold mb-3" style={{ color: '#1D2939' }}>Scores détaillés</h4>
+              <div className="space-y-3">
+                {Object.entries(selected.impact).map(([k, v]) => (
+                  <div key={k}>
+                    <div className="flex items-center justify-between text-sm mb-1.5">
+                      <span className="font-semibold" style={{ color: '#1D2939' }}>{k}</span>
+                      <span className="font-black stat-num" style={{ color: selected.color }}>{v}/100</span>
+                    </div>
+                    <div className="h-2 rounded-full overflow-hidden" style={{ background: 'rgba(15,23,42,0.08)' }}>
+                      <div className="h-full rounded-full" style={{ width: `${v}%`, background: selected.color, transition: 'width 0.6s ease' }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </aside>
+        </>
+      )}
+    </section>
+  );
+}
+
+// ========== FOOTER ==========
+function Footer() {
+  return (
+    <footer className="py-16 px-6" style={{ background: '#0F172A', color: 'rgba(255, 255, 255, 0.7)' }}>
+      <div className="max-w-7xl mx-auto">
+        <div className="flex flex-col md:flex-row justify-between items-center gap-8 mb-8">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-full flex items-center justify-center font-black"
+                 style={{ background: 'linear-gradient(135deg, #F5B400 0%, #EC4899 55%, #9333EA 100%)',
+                          color: '#1D2939', fontFamily: "'Playfair Display', serif" }}>P24</div>
+            <div>
+              <div className="font-bold tracking-wider text-white">PARIS 2024</div>
+              <div className="text-xs tracking-widest opacity-60">YNOV IA B2 · DOSSIER INTERACTIF</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 text-sm">
+            <span>Source : Exercice_ia.pdf</span>
+            <span className="opacity-30">·</span>
+            <span>Refonte interactive 2026</span>
+          </div>
+        </div>
+        <div className="text-center text-xs opacity-50 pt-8 border-t" style={{ borderColor: 'rgba(255,255,255,0.08)' }}>
+          « Ouvrons grand les Jeux. » — Tony Estanguet
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+// ========== APP ==========
+function App() {
+  useReveal();
+  return (
+    <>
+      <Nav />
+      <Hero />
+      <EcosystemSection />
+      <DashboardSection />
+      <RecitSection />
+      <InnovationSection />
+      <Footer />
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+
+</script>
+</body>
+</html>
